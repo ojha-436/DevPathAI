@@ -1,0 +1,8 @@
+# --- DevPath AI: all-Python stack ---
+google-adk>=0.3.0          # Google Agent Development Kit (multi-agent orchestration)
+mcp>=1.0                   # Model Context Protocol client (for MongoDB MCP via MCPToolset; needs Python 3.10+)
+google-genai>=0.3.0        # Gemini models + embeddings (new unified SDK)
+pymongo>=4.8               # MongoDB Atlas driver + Vector Search index mgmt
+python-dotenv>=1.0         # load .env
+streamlit>=1.36            # dashboard UI
+pandas>=2.0                # tables / skill-gap chart data
