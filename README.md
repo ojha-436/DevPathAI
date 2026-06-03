@@ -1,74 +1,92 @@
-# 🧭 DevPath AI — CS/AI Student Copilot
+# 🧭 DevPath AI
 
-A single agent that **knows you, grows you, and places you.** Built for the Google Cloud
-Rapid Agent Hackathon: **Gemini** brain · **Google ADK** multi-agent orchestration ·
-**MongoDB Atlas Vector Search** as the semantic superpower.
+**One profile, every opportunity — your AI copilot for learning, growth, and placement.**
 
-> One profile (shared memory in MongoDB) → many specialist agents → one personalized plan.
+DevPath AI is a personal copilot for **CS/AI students**. From a single profile, a team of
+**Gemini**-powered agents (orchestrated with **Google ADK**) handles knowledge growth, field
+trends, opportunity discovery (hackathons / fellowships / programs), higher-education
+guidance, and job placement — unified by **MongoDB Atlas Vector Search** as semantic memory.
 
-## Architecture
+> Built for the Google Cloud Rapid Agent Hackathon.
+
+## 🔗 Live
+
+- **Dashboard (Cloud Run):** https://devpath-ai-840999400117.us-central1.run.app
+- **Agent backend:** deployed on **Vertex AI Agent Engine**
+
+## ✨ What it does
+
+Create a profile once (interests, skills, level, goals) and ask things like
+*"What should I focus on this month?"* — the orchestrator fans out to specialists and returns
+one personalized, prioritized plan.
+
+- 🏆 **Opportunities** — semantically matched hackathons, fellowships, scholarships, programs (with "why this fits you" + deadline alerts)
+- 💼 **Skill Gap** — matches roles and shows the gap between your skills and market demand
+- 📈 **Trends** — what's changing in your field
+- 🎓 **Higher Ed** — research labs & programs matched to your interests
+- 💬 **Persistent chat** + email/password login + saved profile
+
+## 🏗️ Architecture
 
 ```
-Student → Orchestrator (ADK root, Gemini)
-            ├─ profile_agent     → builds/updates the shared profile (the spine)
-            ├─ opportunity_agent → hackathons / fellowships / programs   ★ HERO
-            ├─ career_agent      → jobs + skill-gap + placement
-            ├─ trends_agent      → recent CS/AI trends
-            ├─ learning_agent    → week-by-week learning roadmap
-            └─ higher_ed_agent   → grad school / labs / research path
-                         │
-                MongoDB Atlas  ($vectorSearch + profile store)  ← the superpower
+Student → Orchestrator (Google ADK, Gemini)
+            ├── profile_agent      (the shared-memory spine)
+            ├── opportunity_agent   ★ hackathons / fellowships / programs
+            ├── career_agent        jobs + skill-gap
+            ├── trends_agent        field trends
+            ├── learning_agent      learning roadmap
+            └── higher_ed_agent     grad school / labs
+                        │
+              MongoDB Atlas  ($vectorSearch + profile + chat history)
 ```
 
-## Project layout
-```
-config.py              env + constants
-tools/embeddings.py    Gemini embeddings (docs + queries)
-tools/mongo_tools.py   ADK tool fns: vector search per corpus + profile read/write
-db/mongo_client.py     shared Mongo client
-db/sample_data.py      starter CS/AI corpus (expand to ~200)
-db/seed_data.py        embed + load corpus           → python -m db.seed_data
-db/vector_index.py     create Atlas vector indexes    → python -m db.vector_index
-agents/*.py            orchestrator + 6 specialists (root_agent in orchestrator.py)
-run_agent.py           CLI chat tester
-app.py                 Streamlit dashboard
-```
+### MongoDB, used two ways
+1. **Semantic memory** — Atlas Vector Search over a single `corpus` collection (opportunities,
+   jobs, trends, programs) embedded with `gemini-embedding-001` (768-dim, cosine).
+2. **MCP server** — the official `mongodb-mcp-server` attached to the orchestrator via ADK's
+   `MCPToolset`, giving the agent live database tools.
 
-## Setup (≈15 min)
+## 🧰 Tech stack
+
+**Language:** Python · **Agent framework:** Google ADK · **Model:** Gemini 2.5 Flash +
+`gemini-embedding-001` · **Database:** MongoDB Atlas (Vector Search) · **MCP:** mongodb-mcp-server
+· **Frontend:** Streamlit · **Cloud:** Vertex AI Agent Engine, Cloud Run, Cloud Build,
+Secret Manager.
+
+## 🚀 Run locally
+
 ```bash
-python -m venv .venv && source .venv/bin/activate
+python -m venv .venv && source .venv/bin/activate   # Python 3.10+ required
 pip install -r requirements.txt
-cp .env.example .env          # then fill in GOOGLE_API_KEY + MONGODB_URI (Atlas!)
+cp .env.example .env          # add GOOGLE_API_KEY + MONGODB_URI (Atlas)
 
 python -m db.seed_data        # embed + load the corpus
-python -m db.vector_index     # create vector search indexes (wait ~1 min)
+python -m db.vector_index     # create the Atlas vector index (wait ~1 min)
 
-python run_agent.py           # test the agent in the terminal
-streamlit run app.py          # launch the dashboard
-adk web                       # (optional) ADK's built-in agent UI — great for the demo graph
+streamlit run app.py          # dashboard (login → profile → chat)
+python run_agent.py           # or chat with the agent in the terminal
 ```
 
-## Demo flow (for the 3-min video)
-1. Fill the sidebar profile → it's embedded into MongoDB.
-2. **Ask tab:** "What should I focus on this month?" → orchestrator fans out to specialists.
-3. Walk the **Opportunities / Skill Gap / Trends / Higher Ed** tabs — all personalized via vector search.
-4. Show `adk web` graph + a `$vectorSearch` query for the "under the hood" beat.
+## ☁️ Deploy
 
-## Notes & gotchas
-- **Vector Search needs MongoDB Atlas** (not local mongod). Free M0 tier is enough.
-- Set `GEMINI_MODEL` to your Gemini 3 model id once you have access; `gemini-2.0-flash` is the fast fallback.
-- **MongoDB-as-MCP (DONE):** the orchestrator attaches the official `mongodb-mcp-server`
-  via ADK's `MCPToolset` (`tools/mongo_mcp.py`), giving the agent live DB tools
-  (find/aggregate/list-collections/count/insert) over stdio. Enable with
-  `ENABLE_MONGODB_MCP=true` in `.env` (needs Node/`npx`). The custom Atlas Vector Search
-  tools remain the predictable path for the demo — present BOTH in the writeup:
-  "MongoDB powers the agent two ways — as an MCP server for live data ops, and as the
-  semantic memory via Atlas Vector Search."
-- ADK's Runner/session API shifts across versions — if a signature errors, check `adk --version`.
+See **[DEPLOY.md](DEPLOY.md)** for Cloud Run (dashboard) and Vertex AI Agent Engine
+(managed agent). Notes:
+- Vector Search requires **MongoDB Atlas** (free M0 works); allow network access for cloud egress.
+- Agent Engine requirements must include `google-cloud-aiplatform[adk,agent_engines]`, and you
+  must **not** pass `GOOGLE_API_KEY` / reserved `GOOGLE_CLOUD_*` env vars to it.
 
-## 10-day plan
-See the day-by-day in the chat that generated this scaffold. Hard cut line if behind:
-ship **profile + opportunity + career + dashboard** fully working, keep the others light,
-and **never sacrifice the demo video.**
+## 📂 Layout
+
 ```
+agents/         orchestrator + 6 specialist agents
+tools/          embeddings, vector-search tools, MongoDB MCP wiring
+db/             Mongo client, seed corpus, vector index
+auth.py         email/password auth (hashed)
+app_data.py     profile + chat-history store
+app.py          Streamlit dashboard
+deploy/         Cloud Run + Agent Engine deploy scripts
 ```
+
+## 📄 License
+
+[MIT](LICENSE) © 2026 Prince Kumar Ojha
