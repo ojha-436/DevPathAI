@@ -52,7 +52,11 @@ def main():
             # this project (GOOGLE_CLOUD_PROJECT/LOCATION/USE_VERTEXAI are auto-set & reserved).
             "GEMINI_EMBED_KEY": config.GOOGLE_API_KEY,
             "MONGODB_URI": config.MONGODB_URI,
-            "GEMINI_MODEL": config.GEMINI_MODEL,
+            # Agent Engine runs on Vertex AI in us-central1, where the Gemini 3 *preview*
+            # models are not yet published (they're on Vertex `global` / AI Studio only).
+            # So pin a Vertex-us-central1-available model here. The Cloud Run dashboard
+            # uses Gemini 3 via AI Studio (config.GEMINI_MODEL).
+            "GEMINI_MODEL": "gemini-2.5-flash",
             "EMBEDDING_MODEL": config.EMBEDDING_MODEL,
             "EMBEDDING_DIMS": str(config.EMBEDDING_DIMS),
             "DB_NAME": config.DB_NAME,

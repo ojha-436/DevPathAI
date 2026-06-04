@@ -1,0 +1,12 @@
+# DevPath AI theme — clean, modern, on-brand.
+[theme]
+primaryColor = "#4F46E5"
+backgroundColor = "#0E1117"
+secondaryBackgroundColor = "#1B2030"
+textColor = "#E6E8EE"
+font = "sans serif"
+
+[server]
+headless = true
+enableCORS = false
+enableXsrfProtection = false

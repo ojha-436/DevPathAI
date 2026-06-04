@@ -48,8 +48,9 @@ Student → Orchestrator (Google ADK, Gemini)
 
 ## 🧰 Tech stack
 
-**Language:** Python · **Agent framework:** Google ADK · **Model:** Gemini 2.5 Flash +
-`gemini-embedding-001` · **Database:** MongoDB Atlas (Vector Search) · **MCP:** mongodb-mcp-server
+**Language:** Python · **Agent framework:** Google ADK · **Model:** Gemini 3
+(`gemini-3-flash-preview`) + `gemini-embedding-001` · **Database:** MongoDB Atlas
+(Vector Search) · **MCP:** mongodb-mcp-server
 · **Frontend:** Streamlit · **Cloud:** Vertex AI Agent Engine, Cloud Run, Cloud Build,
 Secret Manager.
 

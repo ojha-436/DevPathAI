@@ -10,7 +10,7 @@ GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
 # and deliberately DO NOT set GOOGLE_API_KEY there, so the agent + managed session service
 # run on Vertex AI (this project) instead of the API key's project.
 EMBED_API_KEY = os.getenv("GEMINI_EMBED_KEY") or GOOGLE_API_KEY
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.0-flash")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3-flash-preview")
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "text-embedding-004")
 EMBEDDING_DIMS = int(os.getenv("EMBEDDING_DIMS", "768"))
 

@@ -56,6 +56,38 @@ def ask_agent(user_id: str, text: str) -> str:
     return "\n".join(out) if out else "(no response)"
 
 
+def render_next_best_action(profile: dict, query: str):
+    """Proactive recommendation — makes the app agentic, not just reactive."""
+    import datetime
+    today = datetime.date.today().isoformat()
+    try:
+        opps = find_opportunities(query, limit=8)
+    except Exception:
+        opps = []
+    upcoming = sorted(
+        [o for o in opps if str(o.get("deadline", "")) >= today],
+        key=lambda o: o["deadline"],
+    )
+    have = {s.lower() for s in profile.get("skills", [])}
+    gap = None
+    try:
+        for j in find_jobs(query, limit=3):
+            miss = [s for s in j.get("required_skills", []) if s.lower() not in have]
+            if miss:
+                gap = miss[0]
+                break
+    except Exception:
+        pass
+    lines = ["**🔔 Your next best action**"]
+    if upcoming:
+        o = upcoming[0]
+        lines.append(f"- 🏆 Apply to **{o['title']}** — deadline **{o['deadline']}** ({o.get('type','')})")
+    if gap:
+        lines.append(f"- 📈 Learn **{gap}** to close your biggest skill gap for target roles")
+    if len(lines) > 1:
+        st.info("  \n".join(lines))
+
+
 # ---------------- Auth gate ----------------
 if "user" not in st.session_state:
     st.session_state.user = None
@@ -123,8 +155,12 @@ query = f"{profile.get('field','')} {', '.join(profile.get('interests', []))}. G
 
 # ---------------- Main tabs ----------------
 st.title(f"Welcome, {USER_NAME.split()[0]} 👋")
-tab_chat, tab_opps, tab_career, tab_trends, tab_higher = st.tabs(
-    ["💬 Ask", "🏆 Opportunities", "💼 Skill Gap", "📈 Trends", "🎓 Higher Ed"]
+
+if profile:
+    render_next_best_action(profile, query)
+
+tab_chat, tab_opps, tab_career, tab_trends, tab_higher, tab_under = st.tabs(
+    ["💬 Ask", "🏆 Opportunities", "💼 Skill Gap", "📈 Trends", "🎓 Higher Ed", "🛠️ Under the Hood"]
 )
 
 with tab_chat:
@@ -183,3 +219,42 @@ with tab_higher:
             f"**{p.get('university')} · {p.get('lab')}** — {', '.join(p.get('research_areas', []))}  \n"
             f"[{p.get('url','')}]({p.get('url','')})"
         )
+
+with tab_under:
+    st.subheader("🛠️ How it works")
+    st.markdown(
+        "**Multi-agent architecture (Google ADK)** — one orchestrator routes to six specialists:"
+    )
+    st.code(
+        "Orchestrator (Gemini 3)\n"
+        " ├─ profile_agent      (shared-memory spine)\n"
+        " ├─ opportunity_agent  ★ hackathons / fellowships / programs\n"
+        " ├─ career_agent       jobs + skill-gap\n"
+        " ├─ trends_agent       field trends\n"
+        " ├─ learning_agent     learning roadmap\n"
+        " └─ higher_ed_agent    grad school / labs",
+        language="text",
+    )
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Model", config.GEMINI_MODEL)
+    c2.metric("Embeddings", f"{config.EMBEDDING_DIMS}-dim")
+    c3.metric("MongoDB", "Vector Search + MCP")
+    st.caption("MongoDB used two ways: Atlas Vector Search (semantic memory) + MCP server (live DB tools).")
+
+    st.divider()
+    st.markdown("#### Live `$vectorSearch` demo")
+    demo_q = st.text_input("Search query", "reinforcement learning research", key="vs_demo")
+    cat = st.selectbox("Category", ["opportunity", "job", "trend", "program"], key="vs_cat")
+    if st.button("Run vector search"):
+        from tools.mongo_tools import _vector_search
+        st.code(
+            '{"$vectorSearch": {\n'
+            f'   "index": "{config.VECTOR_INDEX}", "path": "embedding",\n'
+            '   "queryVector": <768-dim gemini embedding>,\n'
+            f'   "numCandidates": 100, "limit": 5, "filter": {{"category": "{cat}"}}\n'
+            "}}",
+            language="json",
+        )
+        for r in _vector_search(cat, demo_q, 5):
+            title = r.get("title") or f"{r.get('university','')} {r.get('lab','')}".strip()
+            st.markdown(f"- `{r.get('score',0):.3f}` — **{title}**")
